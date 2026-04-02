@@ -2,8 +2,9 @@
 // includes/gemini.php
 
 class GeminiService {
+    // Encrypted key provided in your original code
     private $encKey  = "QUl6YVN5Q001cTZnaURUR0F2emF6U19oOURaUzlBWDVrTVdlMzlF";
-    private $apiUrl  = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+    private $apiUrl  = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent";
     private $timeout = 40;
 
     private function getSecret() {
@@ -14,27 +15,25 @@ class GeminiService {
         $prompt = "### ROLE: 
         You are 'PLANKTON-Forensic-V8', an Admissions Audit AI.
 
-        ### MANDATORY IDENTITY & CONSISTENCY AUDIT:
-        1. Check if the NAME ($name) or CITY ($city) looks like random letters or gibberish (e.g., 'erg', 'asdf', 'test').
-        2. Compare the Name/City with the Essay content. If the name is gibberish but the essay is professional, this is a FRAUD ATTEMPT.
-        3. If gibberish is detected or metadata doesn't match the essay story, set 'consistency_pass' to FALSE.
+        ### TASK:
+        Analyze the candidate's application for authenticity and potential.
+        
+        ### CRITERIA:
+        1. CONSISTENCY: Is the NAME ($name) or CITY ($city) gibberish? Does it match the essay context?
+        2. AUTHENTICITY: Score 0-100. High human friction/detail is good. GPT-patterns are bad.
+        3. SCORE: Overall potential 0.0 to 10.0 (Float).
+        4. REPORT: A professional 2-3 paragraph analysis.
 
-        ### EVALUATION CRITERIA:
-        - AUTHENTICITY (0-100): Human friction vs AI smoothness.
-        - GROWTH SLOPE (1-10): Career trajectory.
-        - SOCIAL IMPACT: Community value.
-
-        ### OUTPUT SCHEMA (JSON only):
+        ### OUTPUT SCHEMA (STRICT JSON ONLY):
         {
           \"consistency_pass\": boolean,
-          \"rejection_reason\": \"string (explain why rejected)\",
-          \"score\": 0.0-10.0,
-          \"authenticity\": 0-100,
+          \"score\": 8.5,
+          \"authenticity\": 92,
           \"trajectory\": \"string\",
           \"social_impact\": \"string\",
           \"tag\": \"[High Potential | GPT_RISK | FRAUD]\",
-          \"xai\": [\"logic_step_1\", \"logic_log_2\"],
-          \"report\": \"Detailed forensic analysis of the essay and potential.\"
+          \"xai\": [\"logic_log_1\", \"logic_log_2\"],
+          \"report\": \"Detailed text analysis here\"
         }
 
         DATA TO ANALYZE:
@@ -44,7 +43,10 @@ class GeminiService {
 
         $payload = [
             "contents" => [["parts" => [["text" => $prompt]]]],
-            "generationConfig" => ["response_mime_type" => "application/json"],
+            "generationConfig" => [
+                "response_mime_type" => "application/json",
+                "temperature" => 0.2
+            ],
         ];
 
         $key = $this->getSecret();
@@ -59,13 +61,28 @@ class GeminiService {
         ]);
 
         $res = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
+
+        if ($httpCode !== 200) {
+            throw new Exception("AI Core HTTP Error: " . $httpCode);
+        }
 
         $data = json_decode($res, true);
         if (!isset($data['candidates'][0]['content']['parts'][0]['text'])) {
             throw new Exception("AI Core Error: No response from Gemini.");
         }
 
-        return json_decode($data['candidates'][0]['content']['parts'][0]['text'], true);
+        $jsonRaw = $data['candidates'][0]['content']['parts'][0]['text'];
+        
+        // Clean JSON from potential markdown markers
+        $jsonRaw = str_replace(['```json', '```'], '', $jsonRaw);
+        $decoded = json_decode(trim($jsonRaw), true);
+
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            throw new Exception("AI returned invalid JSON structure.");
+        }
+
+        return $decoded;
     }
 }
