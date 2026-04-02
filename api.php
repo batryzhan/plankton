@@ -1,162 +1,132 @@
 <?php
-// api.php
+/**
+ * Plankton Core API
+ * Decentrathon 5.0 | Admissions Audit
+ */
+
 require_once 'includes/db.php';
 require_once 'includes/auth.php';
+require_once 'includes/gemini.php';
 
 header('Content-Type: application/json');
 
-/**
- * STEP 1: DATA NORMALIZATION
- * Candidates send multipart/form-data (via FormData in JS)
- * Admins send application/json
- */
+// --- 1. ПОЛУЧЕНИЕ ДАННЫХ ---
+// Работает и с обычными формами (FormData), и с JSON запросами
 if (!empty($_POST)) {
-    // If the request is from the application form (FormData)
     $data = $_POST;
 } else {
-    // If the request is from the admin panel (JSON)
     $data = json_decode(file_get_contents('php://input'), true);
 }
 
 if (!$data) {
-    echo json_encode(['ok' => false, 'error' => 'No data provided or invalid format']);
+    echo json_encode(['ok' => false, 'error' => 'No data provided']);
     exit();
 }
 
 $action = $data['action'] ?? '';
 
-// --- ACTION: SUBMIT APPLICATION (Candidate) ---
+// --- 2. ЭКШН: ПОДАЧА ЗАЯВКИ ---
 if ($action === 'submit_application') {
     if (!isset($_SESSION['user_id'])) {
-        echo json_encode(['ok' => false, 'error' => 'Unauthorized: Please log in']);
+        echo json_encode(['ok' => false, 'error' => 'Unauthorized']);
         exit();
     }
 
-    $name = $data['name'] ?? '';
-    $city = $data['city'] ?? '';
-    $essay = $data['essay'] ?? '';
+    $name  = trim($data['name']  ?? '');
+    $city  = trim($data['city']  ?? '');
+    $essay = trim($data['essay'] ?? '');
 
     if (!$name || !$city || !$essay) {
-        echo json_encode(['ok' => false, 'error' => 'Please fill all required fields']);
+        echo json_encode(['ok' => false, 'error' => 'Please fill Name, City and Essay']);
         exit();
     }
 
-    // --- 1. HANDLE FILE UPLOADS (CV & VIDEO) ---
-    $videoPath = '';
-    $cvPath = '';
-
-    // Handle Video
-    if (isset($_FILES['video']) && $_FILES['video']['error'] === UPLOAD_ERR_OK) {
-        $videoDir = 'uploads/videos/';
-        if (!is_dir($videoDir)) mkdir($videoDir, 0777, true);
-        
-        $vExt = pathinfo($_FILES['video']['name'], PATHINFO_EXTENSION);
-        $vName = 'video_' . uniqid() . '_' . time() . '.' . $vExt;
-        $videoPath = $videoDir . $vName;
-        
-        if (!move_uploaded_file($_FILES['video']['tmp_name'], $videoPath)) {
-            echo json_encode(['ok' => false, 'error' => 'Failed to save video file']);
-            exit();
-        }
-    }
-
-    // Handle CV (Optional but handled)
-    if (isset($_FILES['cv']) && $_FILES['cv']['error'] === UPLOAD_ERR_OK) {
-        $cvDir = 'uploads/cvs/';
-        if (!is_dir($cvDir)) mkdir($cvDir, 0777, true);
-        
-        $cExt = pathinfo($_FILES['cv']['name'], PATHINFO_EXTENSION);
-        $cName = 'cv_' . uniqid() . '.' . $cExt;
-        $cvPath = $cvDir . $cName;
-        move_uploaded_file($_FILES['cv']['tmp_name'], $cvPath);
-    }
-
-    // --- 2. INTEGRATE AI (GEMINI) ---
-    require_once 'includes/gemini.php';
     $gemini = new GeminiService();
 
     try {
-        // Send essay and details to Gemini for scoring
-        $analysis = $gemini->analyzeCandidate($name, $city, $essay);
+        // Запрос к нейросети (только текст, без видео)
+        $ai = $gemini->analyzeCandidate($name, $city, $essay);
 
-        // Map AI response
-        $score = (float) $analysis['score'];
-        $authenticity = (int) $analysis['authenticity'];
-        $trajectory = $analysis['trajectory'];
-        $social_impact = $analysis['social_impact'];
-        $tag = $analysis['tag'];
+        // --- ЛОГИКА ПРОВЕРКИ НА КОРРЕКТНОСТЬ (FRAUD CHECK) ---
+        $finalStatus = 'pending';
+        $reportText  = $ai['report'] ?? 'Analysis complete.';
+        $finalScore  = (float)($ai['score'] ?? 0);
+
+        // Если ИИ пометил проверку как FALSE (например, имя "erg")
+        if (isset($ai['consistency_pass']) && $ai['consistency_pass'] === false) {
+            $finalStatus = 'rejected';
+            $finalScore  = 0.0;
+            $reportText  = "SYSTEM ALERT: Identity Mismatch. The name/city provided ('$name'/'$city') appears to be gibberish or does not match the essay narrative. " . ($ai['rejection_reason'] ?? '');
+        }
+
+        // --- ЗАЩИТА ОТ ОШИБКИ SQL 1406 (Data too long) ---
+        // Принудительно обрезаем строки до размеров колонок в БД
+        $cleanTrajectory = mb_substr($ai['trajectory'] ?? 'N/A', 0, 50);
+        $cleanTag        = mb_substr($ai['tag'] ?? 'Candidate', 0, 50);
+        $cleanImpact     = mb_substr($ai['social_impact'] ?? '', 0, 255);
+
         $xai_data = [
-            'logs' => $analysis['xai'],
-            'report' => $analysis['report']
+            'logs'   => $ai['xai'] ?? [],
+            'report' => $reportText
         ];
 
-        // --- 3. SAVE TO DATABASE ---
-        // Ensure you have added the video_url column: 
-        // ALTER TABLE candidates ADD COLUMN video_url VARCHAR(255) AFTER city;
-        
+        // --- 3. СОХРАНЕНИЕ В БАЗУ ДАННЫХ ---
+        // Видео пропускаем (пустая строка), так как работаем только с текстом
         $stmt = $pdo->prepare("INSERT INTO candidates 
-            (name, city, video_url, age, score, trajectory, authenticity, social_impact, essay, xai, tag, status) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')");
+            (name, city, video_url, score, trajectory, authenticity, social_impact, essay, xai, tag, status) 
+            VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?)");
         
         $stmt->execute([
             $name,
             $city,
-            $videoPath,
-            mt_rand(18, 25), // Random age since it's not in the form
-            $score,
-            $trajectory,
-            $authenticity,
-            $social_impact,
+            $finalScore,
+            $cleanTrajectory,
+            (int)($ai['authenticity'] ?? 0),
+            $cleanImpact,
             $essay,
             json_encode($xai_data),
-            $tag
+            $cleanTag,
+            $finalStatus
         ]);
 
-        // --- 4. RETURN RESPONSE TO FRONTEND ---
+        $candidateId = $pdo->lastInsertId();
+
+        // --- 4. ОТВЕТ ФРОНТЕНДУ ---
         echo json_encode([
-            'ok' => true,
-            'score' => $score,
-            'status' => 'pending',
-            'reasoning' => $analysis['report'],
-            'xai' => $analysis['xai']
+            'ok'        => true,
+            'id'        => $candidateId,
+            'status'    => $finalStatus,
+            'score'     => $finalScore,
+            'reasoning' => $reportText,
+            'xai'       => $ai['xai'] ?? []
         ]);
 
     } catch (Exception $e) {
-        echo json_encode(['ok' => false, 'error' => "AI Core Error: " . $e->getMessage()]);
+        // Обработка ошибок API Gemini
+        echo json_encode(['ok' => false, 'error' => "AI Engine Error: " . $e->getMessage()]);
     }
     exit();
 }
 
-// --- ACTION: UPDATE STATUS (Admin Panel) ---
+// --- 5. ЭКШН: ОБНОВЛЕНИЕ СТАТУСА (ДЛЯ АДМИНКИ) ---
 if ($action === 'update_status') {
     if (!isAdmin()) {
-        echo json_encode(['ok' => false, 'error' => 'Access Denied: Admin only']);
+        echo json_encode(['ok' => false, 'error' => 'Forbidden']);
         exit();
     }
 
-    $id = (int) ($data['id'] ?? 0);
-    $status = trim($data['status'] ?? '');
+    $id     = (int)($data['id'] ?? 0);
+    $status = $data['status'] ?? '';
 
-    if (!$id || !$status) {
-        echo json_encode(['ok' => false, 'error' => 'Missing ID or Status']);
-        exit();
-    }
-
-    $allowedStatuses = ['pending', 'shortlisted', 'rejected'];
-    if (!in_array($status, $allowedStatuses)) {
-        echo json_encode(['ok' => false, 'error' => "Invalid status: $status"]);
-        exit();
-    }
-
-    try {
+    if ($id && in_array($status, ['pending', 'shortlisted', 'rejected'])) {
         $stmt = $pdo->prepare("UPDATE candidates SET status = ? WHERE id = ?");
         $stmt->execute([$status, $id]);
         echo json_encode(['ok' => true]);
-    } catch (PDOException $e) {
-        echo json_encode(['ok' => false, 'error' => 'Database error: ' . $e->getMessage()]);
+    } else {
+        echo json_encode(['ok' => false, 'error' => 'Invalid ID or status']);
     }
     exit();
 }
 
-// Default response if no action matches
-echo json_encode(['ok' => false, 'error' => 'Unknown system action: ' . $action]);
+// Если экшн не распознан
+echo json_encode(['ok' => false, 'error' => 'Unknown action: ' . $action]);

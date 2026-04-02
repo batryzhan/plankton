@@ -84,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <form action="register.php" method="POST">
                     <div class="form-group">
-                        <label>ФИО Сотрудника</label>
+                        <label>ФИО Кандидата</label>
                         <input type="text" name="name" placeholder="Батыржан Аманбек" required>
                     </div>
                     <div class="form-group">

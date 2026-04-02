@@ -38,6 +38,7 @@ body {
     padding: 40px 25px;
     background: var(--bg);
     z-index: 10;
+    flex-shrink: 0;
 }
 
 .logo-section {
@@ -135,6 +136,7 @@ main {
     padding: 50px;
     overflow-y: auto;
     background: var(--bg);
+    min-width: 0; /* важно для flex-child, иначе грид внутри переполняется */
 }
 
 .content-view {
@@ -151,7 +153,6 @@ main {
         opacity: 0;
         transform: translateY(10px);
     }
-
     to {
         opacity: 1;
         transform: translateY(0);
@@ -211,38 +212,6 @@ main {
     filter: grayscale(1);
 }
 
-/* --- STATUS / RESULTS --- */
-.res-grid {
-    display: grid;
-    grid-template-columns: 1fr 350px;
-    gap: 30px;
-}
-
-.score-box {
-    background: var(--lime);
-    border: 4px solid var(--black);
-    padding: 50px;
-    text-align: center;
-    box-shadow: var(--shadow);
-}
-
-.score-num {
-    font-size: 100px;
-    font-weight: 900;
-    line-height: 1;
-    margin: 20px 0;
-}
-
-.xai-console {
-    background: #111;
-    color: var(--lime);
-    padding: 30px;
-    font-family: 'Space Mono', monospace;
-    font-size: 12px;
-    box-shadow: var(--shadow);
-    min-height: 400px;
-}
-
 /* --- LOADING SCREEN --- */
 #scanScreen {
     display: none;
@@ -266,13 +235,8 @@ main {
 }
 
 @keyframes scanner {
-    0% {
-        top: 0%;
-    }
-
-    100% {
-        top: 100%;
-    }
+    0%  { top: 0%; }
+    100% { top: 100%; }
 }
 
 /* --- FORM ELEMENTS --- */
@@ -312,7 +276,8 @@ textarea {
     background: #fff;
 }
 
-#cvFile {
+#cvFile,
+#videoFile {
     display: none;
 }
 
@@ -352,22 +317,183 @@ textarea {
     text-transform: uppercase;
     z-index: 2000;
     display: none;
-    box-shadow: 10px 10px 0px 0px rgba(0, 0, 0, 0.3);
+    box-shadow: 10px 10px 0px 0px rgba(0,0,0,0.3);
     animation: slideIn 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
 }
 
 @keyframes slideIn {
-    from {
-        transform: translateX(100%) rotate(5deg);
-        opacity: 0;
-    }
-
-    to {
-        transform: translateX(0) rotate(0deg);
-        opacity: 1;
-    }
+    from { transform: translateX(100%) rotate(5deg); opacity: 0; }
+    to   { transform: translateX(0) rotate(0deg); opacity: 1; }
 }
 
 #push-note.show {
     display: block;
+}
+
+/* =============================================
+   РЕЗУЛЬТАТЫ — ФИКСИРОВАННАЯ ВЕРСТКА
+   ============================================= */
+
+/* Скрываем блок по умолчанию — JS/PHP управляют через инлайн-стиль */
+#results-data {
+    display: none;
+}
+
+/* На случай если инлайн не сработал — запасной вариант */
+#results-data.visible {
+    display: grid !important;
+    grid-template-columns: 380px 1fr !important;
+    gap: 30px;
+    align-items: start;
+    margin-top: 20px;
+}
+
+/* --- КАРТОЧКА С БАЛЛОМ (левая колонка) --- */
+.verdict-card {
+    background: var(--white);
+    border: 4px solid var(--black);
+    box-shadow: 12px 12px 0px var(--black);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.verdict-header {
+    background: var(--black);
+    color: var(--white);
+    padding: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    text-align: center;
+    letter-spacing: 2px;
+}
+
+.verdict-body {
+    padding: 50px 20px;
+    text-align: center;
+    background: var(--lime);
+    border-bottom: 3px solid var(--black);
+}
+
+.verdict-label {
+    display: block;
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 12px;
+    margin-bottom: 10px;
+}
+
+.big-score {
+    font-size: 120px;
+    font-weight: 900;
+    line-height: 0.8;
+    letter-spacing: -6px;
+    margin-bottom: 30px;
+}
+
+/* ШТАМП СТАТУСА */
+.verdict-stamp {
+    display: inline-block;
+    padding: 12px 25px;
+    border: 6px solid;
+    font-weight: 900;
+    font-size: 26px;
+    background: var(--white);
+    text-transform: uppercase;
+}
+
+.verdict-stamp.shortlisted {
+    border-color: var(--black);
+    color: var(--black);
+    transform: rotate(-5deg);
+}
+.verdict-stamp.rejected {
+    border-color: var(--danger);
+    color: var(--danger);
+    transform: rotate(5deg);
+}
+.verdict-stamp.pending {
+    border-color: var(--gray-medium);
+    color: var(--gray-medium);
+    opacity: 0.5;
+    transform: rotate(0deg);
+}
+
+.verdict-footer {
+    padding: 15px;
+    font-family: 'Space Mono';
+    font-size: 10px;
+    text-align: center;
+    color: var(--gray-medium);
+}
+
+/* --- КАРТОЧКА АНАЛИЗА (правая колонка) --- */
+.analysis-card {
+    background: var(--white);
+    border: 4px solid var(--black);
+    box-shadow: 12px 12px 0px var(--black);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.analysis-header {
+    padding: 20px 30px;
+    font-weight: 900;
+    font-size: 20px;
+    border-bottom: 4px solid var(--black);
+    text-transform: uppercase;
+    background: var(--white);
+}
+
+.analysis-content {
+    padding: 30px;
+    overflow-y: auto;
+    max-height: 600px;
+}
+
+.report-text {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--black);
+    font-weight: 500;
+    margin-bottom: 10px;
+}
+
+/* Технические логи */
+.logs-section {
+    margin-top: 30px;
+    border-top: 2px solid #eee;
+    padding-top: 20px;
+}
+
+.logs-label {
+    font-family: 'Space Mono';
+    font-size: 10px;
+    color: #aaa;
+    margin-bottom: 15px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.ai-log-line {
+    font-family: 'Space Mono';
+    font-size: 12px;
+    color: var(--gray-medium);
+    margin-bottom: 8px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.ai-log-line::before {
+    content: "●";
+    color: var(--lime);
+    flex-shrink: 0;
+}
+
+/* --- НЕТ ДАННЫХ --- */
+#no-data {
+    text-align: center;
+    padding: 60px;
 }
