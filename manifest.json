@@ -1,0 +1,22 @@
+{
+    "name": "Plankton Core AI",
+    "short_name": "Plankton",
+    "description": "inVision U Admissions & AI Scoring System",
+    "start_url": "/plankton/index.php",
+    "display": "standalone",
+    "background_color": "#FCFCF5",
+    "theme_color": "#111111",
+    "orientation": "portrait",
+    "icons": [
+        {
+            "src": "assets/img/icon-192.png",
+            "type": "image/png",
+            "sizes": "192x192"
+        },
+        {
+            "src": "assets/img/icon-512.png",
+            "type": "image/png",
+            "sizes": "512x512"
+        }
+    ]
+}

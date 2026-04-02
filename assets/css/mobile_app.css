@@ -1,0 +1,249 @@
+/* assets/css/mobile_app.css */
+
+/* --- MOBILE OVERRIDES (triggered by media queries) --- */
+@media (max-width: 768px) {
+    :root {
+        --safe-area-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    /* Hide Desktop Sidebar */
+    .sidebar {
+        display: none !important;
+    }
+
+    /* Full Bleed Layout for App feel */
+    body {
+        padding-bottom: 80px;
+        /* Space for Bottom Nav */
+    }
+
+    main {
+        margin-left: 0 !important;
+        padding: 15px !important;
+    }
+
+    .container {
+        padding: 0 !important;
+        max-width: 100% !important;
+    }
+
+    /* App Header style */
+    header {
+        position: sticky;
+        top: 0;
+        background: var(--bg);
+        z-index: 100;
+        border-bottom: 2px solid var(--black);
+        padding: 15px !important;
+    }
+
+    .super-title {
+        font-size: 32px !important;
+        line-height: 1 !important;
+        margin-bottom: 20px !important;
+    }
+
+    /* Bottom Navigation Bar */
+    .mobile-nav {
+        display: flex !important;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        background: var(--black);
+        height: calc(65px + var(--safe-area-bottom));
+        padding-bottom: var(--safe-area-bottom);
+        z-index: 1000;
+        justify-content: space-around;
+        align-items: center;
+        border-top: 1px solid var(--gray-medium);
+    }
+
+    .mobile-nav-item {
+        color: var(--white);
+        text-decoration: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-size: 10px;
+        font-family: 'Space Mono', monospace;
+        text-transform: uppercase;
+        gap: 5px;
+        opacity: 0.6;
+        transition: opacity 0.2s;
+    }
+
+    .mobile-nav-item.active {
+        opacity: 1;
+        color: var(--lime);
+    }
+
+    .mobile-nav-item svg {
+        width: 24px;
+        height: 24px;
+        stroke: currentColor;
+        stroke-width: 2;
+        fill: none;
+    }
+
+    /* Card adjustments */
+    .card {
+        margin-bottom: 15px !important;
+        border-width: 2px !important;
+    }
+
+    /* Grid stacking */
+    .res-grid,
+    .guide-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* Mobile specific button */
+    .submit-btn {
+        width: 100% !important;
+        padding: 20px !important;
+        font-size: 16px !important;
+    }
+
+    /* Admin Panel specifics - Definitive Fixes */
+    body,
+    html {
+        overflow-x: hidden !important;
+        width: 100vw !important;
+    }
+
+    main header {
+        height: auto !important;
+        min-height: 90px !important;
+        flex-direction: column !important;
+        gap: 12px !important;
+        padding: 15px !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: var(--white) !important;
+        border-bottom: 3px solid var(--black) !important;
+        width: 100% !important;
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 200 !important;
+    }
+
+    main header .search-box {
+        width: 100% !important;
+        max-width: none !important;
+        position: relative !important;
+    }
+
+    main header .search-box input {
+        font-size: 14px !important;
+        padding: 10px 10px 10px 42px !important;
+        width: 100% !important;
+    }
+
+    main header .header-brand {
+        font-size: 11px !important;
+        opacity: 0.7 !important;
+        font-weight: 700 !important;
+        text-align: center !important;
+        width: 100% !important;
+    }
+
+    .active-grid {
+        display: block !important;
+    }
+
+    /* Fix Analytics cards and charts */
+    .view-content {
+        padding: 15px !important;
+        padding-bottom: 90px !important;
+        width: 100% !important;
+        overflow-x: hidden !important;
+    }
+
+    .an-card {
+        width: 100% !important;
+        margin: 0 0 15px 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    .an-line-svg-wrap {
+        width: 100% !important;
+        overflow: hidden !important;
+        height: auto !important;
+    }
+
+    .an-line-svg-wrap svg {
+        width: 100% !important;
+        height: auto !important;
+        max-height: 120px;
+    }
+
+    #detailPanel {
+        display: none;
+        width: 100% !important;
+        border-left: none !important;
+        padding: 20px !important;
+        padding-bottom: 100px !important;
+    }
+
+    #detailPanel.active {
+        display: block;
+    }
+
+    #candidateList {
+        width: 100% !important;
+        max-height: none !important;
+    }
+
+    .mobile-only {
+        display: block !important;
+    }
+
+    /* Analytics scaling */
+    .an-kpi {
+        grid-template-columns: 1fr !important;
+        gap: 15px !important;
+    }
+
+    .an-body {
+        grid-template-columns: 1fr !important;
+        gap: 25px !important;
+    }
+
+    .an-table-wrap {
+        overflow-x: auto;
+    }
+
+    .an-table {
+        min-width: 600px;
+    }
+
+    /* Prevent horizontal scroll on main */
+    main {
+        overflow-x: hidden !important;
+        width: 100% !important;
+    }
+
+    /* Admin Navigation Sync */
+    .admin-mobile-nav {
+        background: var(--lime) !important;
+        border-top: 3px solid var(--black);
+    }
+
+    .admin-mobile-nav .mobile-nav-item {
+        color: var(--black) !important;
+        opacity: 0.5;
+    }
+
+    .admin-mobile-nav .mobile-nav-item.active {
+        opacity: 1;
+        font-weight: 900;
+        color: var(--black) !important;
+    }
+}
+
+/* Hide by default on desktop */
+.mobile-nav,
+.mobile-only {
+    display: none;
+}
