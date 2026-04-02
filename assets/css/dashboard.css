@@ -136,7 +136,8 @@ main {
     padding: 50px;
     overflow-y: auto;
     background: var(--bg);
-    min-width: 0; /* важно для flex-child, иначе грид внутри переполняется */
+    min-width: 0;
+    /* важно для flex-child, иначе грид внутри переполняется */
 }
 
 .content-view {
@@ -153,6 +154,7 @@ main {
         opacity: 0;
         transform: translateY(10px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -235,8 +237,13 @@ main {
 }
 
 @keyframes scanner {
-    0%  { top: 0%; }
-    100% { top: 100%; }
+    0% {
+        top: 0%;
+    }
+
+    100% {
+        top: 100%;
+    }
 }
 
 /* --- FORM ELEMENTS --- */
@@ -317,13 +324,20 @@ textarea {
     text-transform: uppercase;
     z-index: 2000;
     display: none;
-    box-shadow: 10px 10px 0px 0px rgba(0,0,0,0.3);
+    box-shadow: 10px 10px 0px 0px rgba(0, 0, 0, 0.3);
     animation: slideIn 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
 }
 
 @keyframes slideIn {
-    from { transform: translateX(100%) rotate(5deg); opacity: 0; }
-    to   { transform: translateX(0) rotate(0deg); opacity: 1; }
+    from {
+        transform: translateX(100%) rotate(5deg);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0) rotate(0deg);
+        opacity: 1;
+    }
 }
 
 #push-note.show {
@@ -407,11 +421,13 @@ textarea {
     color: var(--black);
     transform: rotate(-5deg);
 }
+
 .verdict-stamp.rejected {
     border-color: var(--danger);
     color: var(--danger);
     transform: rotate(5deg);
 }
+
 .verdict-stamp.pending {
     border-color: var(--gray-medium);
     color: var(--gray-medium);

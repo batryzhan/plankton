@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost
--- Generation Time: Apr 02, 2026 at 02:56 PM
+-- Generation Time: Apr 02, 2026 at 03:54 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -82,10 +82,9 @@ CREATE TABLE `candidates` (
   `xai` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`xai`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- --------------------------------------------------------
+
 --
--- Dumping data for table `candidates`
---
--- ----------------------------------------------------------
 -- Table structure for table `users`
 --
 
@@ -101,6 +100,10 @@ CREATE TABLE `users` (
 --
 -- Dumping data for table `users`
 --
+
+INSERT INTO `users` (`id`, `full_name`, `email`, `password_hash`, `role`, `created_at`) VALUES
+(11, 'admin', 'admin@plankton.com', '$2y$10$AKdCPmmGG.17bBlVaPq.QOLWKu/2VSYUo2JaSm9tuex.y2dljRTxC', 'ADMIN', '2026-03-28 14:18:51');
+
 --
 -- Indexes for dumped tables
 --

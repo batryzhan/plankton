@@ -29,10 +29,10 @@ function switchTab(tab) {
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
 
     const viewTab = document.getElementById('view-' + tab);
-    const btnTab  = document.getElementById('btn-' + tab);
+    const btnTab = document.getElementById('btn-' + tab);
 
     if (viewTab) viewTab.classList.add('active');
-    if (btnTab)  btnTab.classList.add('active');
+    if (btnTab) btnTab.classList.add('active');
 }
 
 /**
@@ -42,10 +42,10 @@ function switchTab(tab) {
 function displayResults(data) {
     console.log("Rendering results for:", data);
 
-    const finalScoreEl  = document.getElementById('finalScore');
-    const statusBadge   = document.getElementById('statusBadge');
+    const finalScoreEl = document.getElementById('finalScore');
+    const statusBadge = document.getElementById('statusBadge');
     const consoleContent = document.getElementById('console-content');
-    const noDataEl      = document.getElementById('no-data');
+    const noDataEl = document.getElementById('no-data');
     const resultsDataEl = document.getElementById('results-data');
 
     // 1. Итоговый балл
@@ -55,33 +55,33 @@ function displayResults(data) {
 
     // 2. Штамп статуса
     if (statusBadge) {
-        let statusText  = 'IN PROGRESS';
+        let statusText = 'IN PROGRESS';
         let statusClass = 'pending';
 
         if (data.status === 'shortlisted') {
-            statusText  = 'ACCEPTED';
+            statusText = 'ACCEPTED';
             statusClass = 'shortlisted';
         } else if (data.status === 'rejected') {
-            statusText  = 'REJECTED';
+            statusText = 'REJECTED';
             statusClass = 'rejected';
         }
 
-        statusBadge.innerText  = statusText;
-        statusBadge.className  = `verdict-stamp ${statusClass}`;
+        statusBadge.innerText = statusText;
+        statusBadge.className = `verdict-stamp ${statusClass}`;
     }
 
     // 3. Отчёт + технические логи
     if (consoleContent) {
-        let logs   = [];
+        let logs = [];
         let report = '';
 
         // Данные могут прийти из БД (xai_data) или из API (xai)
         if (data.xai_data) {
-            logs   = data.xai_data.logs   || [];
+            logs = data.xai_data.logs || [];
             report = data.xai_data.report || '';
         } else if (data.xai) {
-            logs   = data.xai.logs   || (Array.isArray(data.xai) ? data.xai : []);
-            report = data.reasoning  || data.xai.report || '';
+            logs = data.xai.logs || (Array.isArray(data.xai) ? data.xai : []);
+            report = data.reasoning || data.xai.report || '';
         }
 
         let html = '';
@@ -119,13 +119,13 @@ function displayResults(data) {
  * Основной процесс подачи заявки: анимация + запрос к API
  */
 async function startProcessing() {
-    const cvFile    = document.getElementById('cvFile').files[0];
+    const cvFile = document.getElementById('cvFile').files[0];
     const videoFile = document.getElementById('videoFile').files[0];
-    const name      = document.getElementById('candidateName').value;
+    const name = document.getElementById('candidateName').value;
     const cityInput = document.querySelector('input[placeholder="Кызылорда"]');
     const essayTextarea = document.querySelector('textarea');
 
-    const city  = cityInput    ? cityInput.value    : '';
+    const city = cityInput ? cityInput.value : '';
     const essay = essayTextarea ? essayTextarea.value : '';
 
     if (!cvFile || !name || !city || !essay) {
@@ -134,7 +134,7 @@ async function startProcessing() {
     }
 
     // Показываем экран загрузки
-    const screen      = document.getElementById('scanScreen');
+    const screen = document.getElementById('scanScreen');
     const statusLabel = document.getElementById('scanStatus');
     if (screen) screen.style.display = 'flex';
 
@@ -156,11 +156,11 @@ async function startProcessing() {
             try {
                 const formData = new FormData();
                 formData.append('action', 'submit_application');
-                formData.append('name',   name);
-                formData.append('city',   city);
-                formData.append('essay',  essay);
-                formData.append('cv',     cvFile);
-                formData.append('video',  videoFile);
+                formData.append('name', name);
+                formData.append('city', city);
+                formData.append('essay', essay);
+                formData.append('cv', cvFile);
+                formData.append('video', videoFile);
 
                 const response = await fetch('api.php', {
                     method: 'POST',

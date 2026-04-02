@@ -29,8 +29,8 @@ if ($action === 'submit_application') {
         exit();
     }
 
-    $name  = trim($data['name']  ?? '');
-    $city  = trim($data['city']  ?? '');
+    $name = trim($data['name'] ?? '');
+    $city = trim($data['city'] ?? '');
     $essay = trim($data['essay'] ?? '');
 
     if (!$name || !$city || !$essay) {
@@ -44,16 +44,16 @@ if ($action === 'submit_application') {
         $ai = $gemini->analyzeCandidate($name, $city, $essay);
 
         // --- AUTOMATIC STATUS LOGIC ---
-        $finalScore  = (float)($ai['score'] ?? 0.0);
-        $reportText  = $ai['report'] ?? 'Analysis complete.';
+        $finalScore = (float) ($ai['score'] ?? 0.0);
+        $reportText = $ai['report'] ?? 'Analysis complete.';
         $finalStatus = 'pending';
 
         // 1. Check for Fraud
         if (isset($ai['consistency_pass']) && $ai['consistency_pass'] === false) {
             $finalStatus = 'rejected';
-            $finalScore  = 0.0;
-            $reportText  = "SYSTEM ALERT: Identity Mismatch. " . ($ai['rejection_reason'] ?? '');
-        } 
+            $finalScore = 0.0;
+            $reportText = "SYSTEM ALERT: Identity Mismatch. " . ($ai['rejection_reason'] ?? '');
+        }
         // 2. Automatic Acceptance based on score
         else if ($finalScore >= 7.0) {
             $finalStatus = 'shortlisted';
@@ -65,11 +65,11 @@ if ($action === 'submit_application') {
 
         // Truncate strings for DB safety
         $cleanTrajectory = mb_substr($ai['trajectory'] ?? 'N/A', 0, 50);
-        $cleanTag        = mb_substr($ai['tag'] ?? 'Candidate', 0, 50);
-        $cleanImpact     = mb_substr($ai['social_impact'] ?? '', 0, 255);
+        $cleanTag = mb_substr($ai['tag'] ?? 'Candidate', 0, 50);
+        $cleanImpact = mb_substr($ai['social_impact'] ?? '', 0, 255);
 
         $xai_data = [
-            'logs'   => $ai['xai'] ?? [],
+            'logs' => $ai['xai'] ?? [],
             'report' => $reportText
         ];
 
@@ -77,22 +77,29 @@ if ($action === 'submit_application') {
         $stmt = $pdo->prepare("INSERT INTO candidates 
             (name, city, video_url, score, trajectory, authenticity, social_impact, essay, xai, tag, status) 
             VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?)");
-        
+
         $stmt->execute([
-            $name, $city, $finalScore, $cleanTrajectory,
-            (int)($ai['authenticity'] ?? 0), $cleanImpact, $essay,
-            json_encode($xai_data), $cleanTag, $finalStatus
+            $name,
+            $city,
+            $finalScore,
+            $cleanTrajectory,
+            (int) ($ai['authenticity'] ?? 0),
+            $cleanImpact,
+            $essay,
+            json_encode($xai_data),
+            $cleanTag,
+            $finalStatus
         ]);
 
         $candidateId = $pdo->lastInsertId();
 
         echo json_encode([
-            'ok'        => true,
-            'id'        => $candidateId,
-            'status'    => $finalStatus,
-            'score'     => $finalScore,
+            'ok' => true,
+            'id' => $candidateId,
+            'status' => $finalStatus,
+            'score' => $finalScore,
             'reasoning' => $reportText,
-            'xai'       => $ai['xai'] ?? []
+            'xai' => $ai['xai'] ?? []
         ]);
 
     } catch (Exception $e) {
@@ -106,7 +113,7 @@ if ($action === 'update_status') {
         echo json_encode(['ok' => false, 'error' => 'Forbidden']);
         exit();
     }
-    $id = (int)($data['id'] ?? 0);
+    $id = (int) ($data['id'] ?? 0);
     $status = $data['status'] ?? '';
     if ($id && in_array($status, ['pending', 'shortlisted', 'rejected'])) {
         $stmt = $pdo->prepare("UPDATE candidates SET status = ? WHERE id = ?");
