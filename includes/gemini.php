@@ -6,7 +6,7 @@ class GeminiService
     // Your API Key
     private $encKey = "QUl6YVN5Q001cTZnaURUR0F2emF6U19oOURaUzlBWDVrTVdlMzlF";
     // Using 1.5-flash (stable) to avoid 404. 2.0 is still in preview.
-    private $apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent";
+    private $apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
     private $timeout = 40;
 
     private function getSecret()

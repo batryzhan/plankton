@@ -513,3 +513,10 @@ textarea {
     text-align: center;
     padding: 60px;
 }
+
+.verdict-stamp.pending {
+    border-color: #666; /* Серый */
+    color: #666;
+    background: #fff;
+    transform: rotate(0deg);
+}

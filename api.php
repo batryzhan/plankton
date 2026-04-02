@@ -1,31 +1,31 @@
 <?php
-/**
- * Plankton Core API
- * Updated for Decentrathon 5.0
- */
-
+/* api.php - Plankton Core Engine */
 require_once 'includes/db.php';
 require_once 'includes/auth.php';
 require_once 'includes/gemini.php';
 
-header('Content-Type: application/json');
+header('Content-Type: application/json; charset=utf-8');
 
-if (!empty($_POST)) {
+// Получаем JSON данные из тела запроса (fetch)
+$rawInput = file_get_contents('php://input');
+$data = json_decode($rawInput, true);
+
+// Если JSON не пришел, проверяем обычный $_POST (на всякий случай)
+if (!$data) {
     $data = $_POST;
-} else {
-    $data = json_decode(file_get_contents('php://input'), true);
 }
 
-if (!$data) {
-    echo json_encode(['ok' => false, 'error' => 'No data provided']);
+if (!$data || empty($data)) {
+    echo json_encode(['ok' => false, 'error' => 'Данные не получены сервером (пустой запрос)']);
     exit();
 }
 
 $action = $data['action'] ?? '';
 
+// --- ДЕЙСТВИЕ: ПОДАЧА ЗАЯВКИ ---
 if ($action === 'submit_application') {
     if (!isset($_SESSION['user_id'])) {
-        echo json_encode(['ok' => false, 'error' => 'Unauthorized']);
+        echo json_encode(['ok' => false, 'error' => 'Ошибка авторизации. Перезайдите в систему.']);
         exit();
     }
 
@@ -33,94 +33,84 @@ if ($action === 'submit_application') {
     $city = trim($data['city'] ?? '');
     $essay = trim($data['essay'] ?? '');
 
-    if (!$name || !$city || !$essay) {
-        echo json_encode(['ok' => false, 'error' => 'Fill Name, City and Essay']);
+    if (!$name || !$essay) {
+        echo json_encode(['ok' => false, 'error' => 'Пожалуйста, заполните Имя и Эссе.']);
         exit();
     }
 
-    $gemini = new GeminiService();
-
     try {
+        $gemini = new GeminiService();
         $ai = $gemini->analyzeCandidate($name, $city, $essay);
 
-        // --- AUTOMATIC STATUS LOGIC ---
-        $finalScore = (float) ($ai['score'] ?? 0.0);
-        $reportText = $ai['report'] ?? 'Analysis complete.';
-        $finalStatus = 'pending';
+        if (!$ai) throw new Exception("ИИ не вернул ответ. Проверьте соединение с API.");
 
-        // 1. Check for Fraud
-        if (isset($ai['consistency_pass']) && $ai['consistency_pass'] === false) {
-            $finalStatus = 'rejected';
-            $finalScore = 0.0;
-            $reportText = "SYSTEM ALERT: Identity Mismatch. " . ($ai['rejection_reason'] ?? '');
-        }
-        // 2. Automatic Acceptance based on score
-        else if ($finalScore >= 7.0) {
-            $finalStatus = 'shortlisted';
-        }
-        // 3. Automatic Rejection for low scores
-        else if ($finalScore < 4.0) {
-            $finalStatus = 'rejected';
-        }
+        // --- ЛОГИКА СТАТУСА ---
+        $finalScore = (float)($ai['score'] ?? 0.0);
+        
+        // Согласно вашему требованию: ВСЕГДА ПИШЕМ 'pending'
+        $finalStatus = 'pending'; 
+        
+        $reportText = $ai['report'] ?? 'Анализ завершен. Ожидайте вердикта администрации.';
 
-        // Truncate strings for DB safety
-        $cleanTrajectory = mb_substr($ai['trajectory'] ?? 'N/A', 0, 50);
-        $cleanTag = mb_substr($ai['tag'] ?? 'Candidate', 0, 50);
-        $cleanImpact = mb_substr($ai['social_impact'] ?? '', 0, 255);
-
+        // Подготовка данных XAI
         $xai_data = [
             'logs' => $ai['xai'] ?? [],
-            'report' => $reportText
+            'report' => $reportText,
+            'authenticity' => $ai['authenticity'] ?? '0'
         ];
 
-        // --- SAVE TO DATABASE ---
+        // Сохранение в базу данных
         $stmt = $pdo->prepare("INSERT INTO candidates 
-            (name, city, video_url, score, trajectory, authenticity, social_impact, essay, xai, tag, status) 
-            VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?)");
+            (name, city, score, trajectory, authenticity, social_impact, essay, xai, tag, status) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
 
         $stmt->execute([
             $name,
             $city,
             $finalScore,
-            $cleanTrajectory,
-            (int) ($ai['authenticity'] ?? 0),
-            $cleanImpact,
+            mb_substr($ai['trajectory'] ?? 'Standard', 0, 100),
+            (string)($ai['authenticity'] ?? '0'),
+            mb_substr($ai['social_impact'] ?? '', 0, 255),
             $essay,
-            json_encode($xai_data),
-            $cleanTag,
+            json_encode($xai_data, JSON_UNESCAPED_UNICODE),
+            mb_substr($ai['tag'] ?? 'Candidate', 0, 50),
             $finalStatus
         ]);
 
-        $candidateId = $pdo->lastInsertId();
-
+        // Возвращаем результат фронтенду
         echo json_encode([
             'ok' => true,
-            'id' => $candidateId,
-            'status' => $finalStatus,
+            'id' => $pdo->lastInsertId(),
             'score' => $finalScore,
-            'reasoning' => $reportText,
-            'xai' => $ai['xai'] ?? []
+            'status' => $finalStatus,
+            'xai' => $xai_data
         ]);
 
     } catch (Exception $e) {
-        echo json_encode(['ok' => false, 'error' => "AI Engine Error: " . $e->getMessage()]);
+        echo json_encode(['ok' => false, 'error' => 'Ошибка AI или базы: ' . $e->getMessage()]);
     }
     exit();
 }
 
+// --- ДЕЙСТВИЕ: ОБНОВЛЕНИЕ СТАТУСА (ДЛЯ АДМИН ПАНЕЛИ) ---
 if ($action === 'update_status') {
     if (!isAdmin()) {
-        echo json_encode(['ok' => false, 'error' => 'Forbidden']);
+        echo json_encode(['ok' => false, 'error' => 'Доступ запрещен.']);
         exit();
     }
-    $id = (int) ($data['id'] ?? 0);
-    $status = $data['status'] ?? '';
-    if ($id && in_array($status, ['pending', 'shortlisted', 'rejected'])) {
+
+    $id = (int)($data['id'] ?? 0);
+    $newStatus = $data['status'] ?? '';
+    $allowed = ['pending', 'shortlisted', 'rejected'];
+
+    if ($id && in_array($newStatus, $allowed)) {
         $stmt = $pdo->prepare("UPDATE candidates SET status = ? WHERE id = ?");
-        $stmt->execute([$status, $id]);
+        $stmt->execute([$newStatus, $id]);
         echo json_encode(['ok' => true]);
     } else {
-        echo json_encode(['ok' => false, 'error' => 'Invalid ID or status']);
+        echo json_encode(['ok' => false, 'error' => 'Некорректный ID или статус']);
     }
     exit();
 }
+
+echo json_encode(['ok' => false, 'error' => 'Действие не распознано: ' . $action]);
