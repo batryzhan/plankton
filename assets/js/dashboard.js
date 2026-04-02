@@ -6,16 +6,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-function updateFileName(input) {
+// Updated to handle multiple file inputs
+function updateFileName(input, targetId) {
     const fileName = input.files[0] ? input.files[0].name : "Файл не выбран";
-    const fileNameEl = document.getElementById('file-name');
+    const fileNameEl = document.getElementById(targetId);
     if (fileNameEl) fileNameEl.innerText = "Выбран: " + fileName;
 }
 
 function switchTab(tab) {
     document.querySelectorAll('.content-view').forEach(v => v.classList.remove('active'));
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-
+    
     const viewTab = document.getElementById('view-' + tab);
     const btnTab = document.getElementById('btn-' + tab);
 
@@ -30,51 +31,39 @@ function displayResults(data) {
     const statusBadge = document.getElementById('statusBadge');
     if (statusBadge && data.status) {
         statusBadge.innerText = data.status.toUpperCase();
-        statusBadge.className = `status-badge status-${data.status}`;
+        statusBadge.className = `status-badge-res status-${data.status}`;
     }
 
     const xaiConsole = document.querySelector('.xai-console');
     if (xaiConsole) {
-        xaiConsole.innerHTML = `<div style="border-bottom: 1px solid #444; padding-bottom: 10px; margin-bottom: 15px;">[AI_ADMISSIONS_REPORT]: VERDICT</div>`;
+        xaiConsole.innerHTML = `<div style="border-bottom: 1px solid #444; padding-bottom: 10px; margin-bottom: 15px;">[AI_REPORT]: VERDICT</div>`;
+        
+        let logs = data.xai?.logs || data.xai || [];
+        let report = data.xai?.report || data.reasoning || '';
 
-        let logs = [];
-        let report = '';
-
-        if (Array.isArray(data.xai)) {
-            logs = data.xai;
-        } else if (data.xai && typeof data.xai === 'object') {
-            logs = data.xai.logs || [];
-            report = data.xai.report || '';
+        if (report) {
+            xaiConsole.innerHTML += `<div style="margin-bottom: 20px; color: #fff; line-height:1.5;"><strong>ANALYSIS:</strong> ${report}</div>`;
         }
-
-        if (report || data.reasoning) {
-            xaiConsole.innerHTML += `<div style="margin-bottom: 20px; color: var(--white); line-height:1.5;"><strong>REPORT:</strong> ${report || data.reasoning}</div>`;
+        if (Array.isArray(logs)) {
+            logs.forEach(log => {
+                xaiConsole.innerHTML += `<div style="margin-bottom: 8px; color: #888;">> ${log}</div>`;
+            });
         }
-
-        logs.forEach(log => {
-            xaiConsole.innerHTML += `<div style="margin-bottom: 8px; color: #888;">> ${log}</div>`;
-        });
     }
 
-    const noDataEl = document.getElementById('no-data');
-    const resultsDataEl = document.getElementById('results-data');
-    if (noDataEl) noDataEl.style.display = 'none';
-    if (resultsDataEl) resultsDataEl.style.display = 'grid';
+    document.getElementById('no-data').style.display = 'none';
+    document.getElementById('results-data').style.display = 'grid';
 }
 
-function startProcessing() {
-    const file = document.getElementById('cvFile').files[0];
-    if (!file) {
-        alert("Пожалуйста, прикрепите ваше CV");
-        return;
-    }
+async function startProcessing() {
+    const cvFile = document.getElementById('cvFile').files[0];
+    const videoFile = document.getElementById('videoFile').files[0];
+    const name = document.getElementById('candidateName').value;
+    const city = document.getElementById('candidateCity').value;
+    const essay = document.getElementById('candidateEssay').value;
 
-    const candidateName = document.getElementById('candidateName').value;
-    const city = document.querySelector('input[placeholder="Кызылорда"]').value;
-    const essay = document.querySelector('textarea').value;
-
-    if (!candidateName || !city || !essay) {
-        alert("Пожалуйста, заполните все поля формы");
+    if (!cvFile || !videoFile || !name || !city || !essay) {
+        alert("Пожалуйста, заполните все поля и прикрепите CV и Видео");
         return;
     }
 
@@ -83,11 +72,11 @@ function startProcessing() {
     screen.style.display = 'flex';
 
     const steps = [
-        "ИЗВЛЕЧЕНИЕ ПРИЗНАКОВ ЭССЕ...",
-        "ДЕТЕКТИРОВАНИЕ ПАТТЕРНОВ GPT...",
+        "ИЗВЛЕЧЕНИЕ ПРИЗНАКОВ...",
+        "АНАЛИЗ ВИДЕО-ПОТОКА...",
+        "ДЕТЕКТИРОВАНИЕ GPT ПАТТЕРНОВ...",
         "АНАЛИЗ СОЦИАЛЬНОГО ВЛИЯНИЯ...",
-        "ГЕНЕРАЦИЯ ФИНАЛЬНОГО ОТЧЕТА...",
-        "ОЖИДАЙТЕ, ВАШИ РЕЗУЛЬТАТЫ НА ПОДХОДЕ..."
+        "ФОРМИРОВАНИЕ ВЕРДИКТА..."
     ];
 
     let i = 0;
@@ -99,15 +88,18 @@ function startProcessing() {
             clearInterval(interval);
 
             try {
+                // IMPORTANT: Use FormData for files
+                const formData = new FormData();
+                formData.append('action', 'submit_application');
+                formData.append('name', name);
+                formData.append('city', city);
+                formData.append('essay', essay);
+                formData.append('cv', cvFile);
+                formData.append('video', videoFile);
+
                 const response = await fetch('api.php', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        action: 'submit_application',
-                        name: candidateName,
-                        city: city,
-                        essay: essay
-                    })
+                    body: formData // No headers needed, browser sets boundary
                 });
 
                 const data = await response.json();
@@ -117,18 +109,13 @@ function startProcessing() {
                 displayResults(data);
                 switchTab('status');
 
-                // PUSH NOTIFICATION
-                const pushNote = document.getElementById('push-note');
-                if (pushNote) {
-                    pushNote.classList.add('show');
-                    setTimeout(() => {
-                        pushNote.classList.remove('show');
-                    }, 5000);
-                }
+                document.getElementById('push-note').classList.add('show');
+                setTimeout(() => document.getElementById('push-note').classList.remove('show'), 5000);
+
             } catch (error) {
-                alert("Ошибка при сохранении: " + error.message);
+                alert("Ошибка: " + error.message);
                 screen.style.display = 'none';
             }
         }
-    }, 800);
+    }, 1000);
 }
