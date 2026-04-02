@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <form action="login.php" method="POST">
                     <div class="form-group">
                         <label>Рабочий Email</label>
-                        <input type="email" name="email" placeholder="hr@indrive.com" required>
+                        <input type="email" name="email" placeholder="batryzhan@plankton.com" required>
                     </div>
                     <div class="form-group">
                         <label>Пароль</label>

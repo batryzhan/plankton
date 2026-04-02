@@ -85,11 +85,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <form action="register.php" method="POST">
                     <div class="form-group">
                         <label>ФИО Сотрудника</label>
-                        <input type="text" name="name" placeholder="Константин Константинопольский" required>
+                        <input type="text" name="name" placeholder="Батыржан Аманбек" required>
                     </div>
                     <div class="form-group">
                         <label>Рабочий Email</label>
-                        <input type="email" name="email" placeholder="hr@indrive.com" required>
+                        <input type="email" name="email" placeholder="batryzhan@plankton.com" required>
                     </div>
                     <div class="form-group">
                         <label>Пароль</label>
