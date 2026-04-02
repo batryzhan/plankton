@@ -6,6 +6,11 @@
 
 **Plankton** is a specialized AI-driven decision support system developed for the **inVision U** admissions committee. Created during the **Decentrathon 5.0** hackathon (Track: AI inDrive), it addresses the challenge of identifying "true agents of change" among thousands of applicants.
 
+## 🌐 Live Demo
+
+The system is deployed and available for testing at:
+**[https://plankton.free.nf/](https://plankton.free.nf/)**
+
 ## 🎯 The Vision
 
 InVision U seeks leaders, entrepreneurs, and creators. Traditional screening methods often fail to see the *person* behind the *application*. **Plankton** bridges this gap by using advanced NLP and the Gemini API to analyze potential, not just formal achievements.
@@ -46,12 +51,18 @@ A high-performance "Brutalist" interface for the admissions team, providing:
 plankton/
 ├── admin_panel.php      # Main high-density admin dashboard
 ├── api.php              # Central API (Scoring & Ranking engine)
+├── dashboard.php        # Candidate dashboard
+├── index.php            # Landing page
+├── login.php            # Login page
+├── register.php         # Registration page
 ├── includes/
 │   ├── gemini.php       # AI Control Logic (Prompt engineering & analysis)
 │   ├── auth.php         # RBAC (Admin/User permissions)
 │   └── db.php           # Database connection & persistence
-├── assets/              # Minimalistic high-speed assets
-├── database.sql         # Database schema (includes XAI JSON storage)
+├── templates/           # Reusable UI components (Sidebars, Headers)
+├── assets/              # Minimalistic high-speed assets (CSS, JS)
+├── database.sql         # Database schema
+├── manifest.json        # PWA manifest
 └── README.md            # This documentation
 ```
 
